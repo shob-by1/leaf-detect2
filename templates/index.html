@@ -2,133 +2,137 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Disease Detection System</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Leaf Disease Detection (YOLOv8)</title>
+
     <style>
-        body {
-            font-family: Arial, sans-serif;
-            background: #f3f3f3;
-            margin: 0;
-            padding: 20px;
+        body { 
+            font-family: Arial, sans-serif; 
+            background-color: #f4f4f4; 
+            margin: 0; 
+            padding: 0;
         }
         .container {
-            width: 80%;
-            margin: auto;
-            background: white;
-            padding: 20px;
+            max-width: 1100px;
+            margin: 0 auto;
+            background-color: #fff;
+            padding: 30px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            text-align: center;
+            margin-bottom: 10px;
+        }
+        hr {
+            margin: 30px 0;
+        }
+        .upload-container {
+            text-align: center; 
+            padding: 20px; 
+            border: 1px dashed #aaa; 
             border-radius: 10px;
-            box-shadow: 0 0 15px rgba(0,0,0,0.2);
+            max-width: 700px;
+            margin: auto;
         }
-        h2 {
+        .stream-container {
             text-align: center;
-            color: #444;
         }
-        .upload-box {
-            border: 2px dashed #999;
-            padding: 20px;
-            text-align: center;
-            border-radius: 8px;
-            background: #fafafa;
-        }
-        input[type="file"] {
-            margin-top: 10px;
+        #video_feed {
+            width: 90%;
+            max-width: 900px;
+            border: 3px solid #4CAF50;
+            margin-top: 20px;
+            border-radius: 10px;
         }
         button {
-            margin-top: 20px;
-            padding: 12px 20px;
-            background: #0077cc;
-            color: white;
-            border: none;
-            cursor: pointer;
-            border-radius: 8px;
-        }
-        button:hover {
-            background: #005fa3;
-        }
-        .result {
-            margin-top: 25px;
-            padding: 15px;
-            background: #eef;
-            border-left: 4px solid #0077cc;
+            padding: 12px 28px;
             border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            border: none;
         }
-        img, video {
-            width: 60%;
-            margin-top: 10px;
-            border-radius: 10px;
-            border: 2px solid #ddd;
-        }
-        .item-block {
-            margin-top: 25px;
-            padding: 15px;
-            background: #fdfdfd;
-            border: 1px solid #ddd;
-            border-radius: 8px;
-        }
+        #start_btn { background-color: #4CAF50; color: white; }
+        #stop_btn { background-color: #e63946; color: white; }
+        #upload_btn { background-color: #007bff; color: white; }
     </style>
 </head>
+
 <body>
-
 <div class="container">
-    <h2>🌿 Leaf Disease Detection (YOLOv8)</h2>
 
-    <form id="uploadForm">
-        <div class="upload-box">
-            <h3>Select Image(s) or Video</h3>
-            <input type="file" id="images" name="images" multiple required>
-            <button type="submit">Upload & Detect</button>
-        </div>
-    </form>
+    <h1>🌿 Leaf Disease Detection (YOLOv8)</h1>
 
-    <div id="results"></div>
+    <!-- Upload Section -->
+    <div class="upload-container">
+        <h3>📷 Select Saved Image(s) or Video</h3>
+        <form action="/detect" method="post" enctype="multipart/form-data">
+            <input type="file" name="images" multiple required>
+            <button id="upload_btn" type="submit">Upload & Detect</button>
+        </form>
+    </div>
+
+    <hr>
+
+    <!-- Live Camera -->
+    <div class="stream-container">
+        <h2>🌱 Live Camera Detection (YOLOv8)</h2>
+        <p>Enter '0' for webcam or an RTSP/IP camera URL</p>
+
+        <input id="camera_url" type="text" value="0" 
+               style="width: 350px; padding: 10px;">
+
+        <button id="start_btn" onclick="startStream()">▶️ Start Stream</button>
+        <button id="stop_btn" onclick="stopStream()">⏹ Stop Stream</button>
+
+        <p id="stream_status" style="font-weight: bold; margin-top: 10px;">Ready.</p>
+
+        <img id="video_feed" src="" alt="Live Video Feed">
+    </div>
+
 </div>
 
+
+<!-- CAMERA STREAM SCRIPT -->
 <script>
-    const form = document.getElementById("uploadForm");
-    const resultsDiv = document.getElementById("results");
+function startStream() {
+    const statusEl = document.getElementById('stream_status');
+    const videoEl = document.getElementById('video_feed');
 
-    form.addEventListener("submit", async (e) => {
-        e.preventDefault();
-        resultsDiv.innerHTML = "<h3>Processing... Please wait ⏳</h3>";
+    statusEl.style.color = 'blue';
+    statusEl.textContent = 'Starting camera...';
+    videoEl.src = "";
 
-        let formData = new FormData();
-        let files = document.getElementById("images").files;
-
-        for (let i = 0; i < files.length; i++) {
-            formData.append("images", files[i]);
-        }
-
-        const response = await fetch("/detect", {
-            method: "POST",
-            body: formData
-        });
-
-        const output = await response.json();
-        resultsDiv.innerHTML = "";
-
-        output.forEach(item => {
-            let block = document.createElement("div");
-            block.className = "item-block";
-
-            if (item.type === "image") {
-                block.innerHTML = `
-                    <h3>Detected Image</h3>
-                    <p><strong>Disease Percentage:</strong> ${item.disease_percent}%</p>
-                    <img src="/${item.output}" alt="Detected Image">
-                `;
+    fetch('/start_camera')
+        .then(r => r.json())
+        .then(data => {
+            if (data.status === "camera started" || data.status === "already running") {
+                statusEl.style.color = 'green';
+                statusEl.textContent = 'Camera running.';
+                videoEl.src = "/video_feed";
+            } else {
+                statusEl.style.color = 'red';
+                statusEl.textContent = 'Error: ' + data.message;
             }
-
-            if (item.type === "video") {
-                block.innerHTML = `
-                    <h3>Detected Video</h3>
-                    <video controls>
-                        <source src="/${item.annotated_video}" type="video/mp4">
-                    </video>
-                `;
-            }
-
-            resultsDiv.appendChild(block);
+        })
+        .catch(err => {
+            statusEl.style.color = 'red';
+            statusEl.textContent = "Connection error.";
+            console.error(err);
         });
-    });
+}
+
+function stopStream() {
+    const statusEl = document.getElementById('stream_status');
+    const videoEl = document.getElementById('video_feed');
+
+    fetch('/stop_camera')
+        .then(r => r.json())
+        .then(data => {
+            statusEl.style.color = 'orange';
+            statusEl.textContent = data.status;
+            videoEl.src = "";
+        });
+}
 </script>
 
 </body>

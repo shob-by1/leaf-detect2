@@ -1,0 +1,21 @@
+git init
+git add .
+git commit -m "Initial working version of YOLO Flask app"
+
+modify new updates 
+git add .
+git commit -m "Added multi-image & video detection UI"
+
+How to Restore ANY old version
+List commits:
+git log #--oneline
+
+Restore a previous version:
+git checkout <commit_id>
+
+
+Connect to a Private GitHub Repo
+git remote add origin https://github.com/USERNAME/REPO.git
+git branch -M main
+git push -u origin main
+
